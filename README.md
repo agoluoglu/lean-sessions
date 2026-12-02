@@ -19,6 +19,9 @@ A Claude Code plugin for shorter, cheaper sessions that don't lose detail.
   - `coding-standards`: find the reference, name it, test first, decision records, a report.
   - `ui-standards`: library parts first, one token file, look at each screen before calling it done.
   - `build-glossary`: gives each product concept one word, so code and copy use the same word.
+- **Gates.** Two hooks hold the rules that sessions skipped most:
+  - an edit to a code file is refused until the agent making it, lead or subagent, has loaded `coding-standards`; a UI file (`.tsx`, `.jsx`, `.css`, `.scss`, `.vue`, `.svelte`, `.html`) also needs the UI skills;
+  - when a session that merged a pull request goes to stop before `wrap-up` has run after the merge, the hook holds the stop once and asks for the wrap-up.
 
 ## Install
 
@@ -32,6 +35,8 @@ Then start a new session and run `/lean-sessions:setup`. A plugin can't change y
 ## Settings
 
 - `CLAUDE_HANDOVER_TOKENS` (in `env` in settings): the context size at which a session wraps up. The default is 250000.
+- `LEAN_SESSIONS_UI_SKILLS`: a comma-separated list of the skills a UI edit needs, replacing the default `lean-sessions:ui-standards`. Set it in a repo's `.claude/settings.json` when the repo has its own design-system skill, for example `"lean-sessions:ui-standards,my-design-system"`.
+- `LEAN_SESSIONS_GATES=off`: turns both gates off.
 - A repo's own CLAUDE.md wins over these rules where they differ.
 
 ## Measuring it

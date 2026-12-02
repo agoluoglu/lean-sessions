@@ -23,6 +23,8 @@ Automatic compaction is off. Run the `lean-sessions:wrap-up` skill when any of t
 
 The skill stops everything on the started list, closes finished issues, removes merged worktrees, then writes a 3 to 5 sentence handover. Do not keep working after a handover.
 
+When a pull request was merged after the last wrap-up, a hook holds the first stop and asks for the wrap-up. Run it, then stop.
+
 ## Questions file
 
 - Questions that need the user's answer go in `<scratchpad>/questions.md`, never as a list in chat.
@@ -59,3 +61,4 @@ The lead session orchestrates, and subagents do the work. Each agent costs a ful
 - Code follows `lean-sessions:coding-standards`.
 - UI follows `lean-sessions:ui-standards`.
 - Product words come from the repo's glossary. Build one with `lean-sessions:build-glossary` if the repo has none.
+- A hook refuses an edit to a code file until the agent making it has loaded `lean-sessions:coding-standards`, and to a UI file until it has also loaded the UI skills. Each subagent loads them itself: the lead's loads do not cover it. Tell every implementer to load them first.
