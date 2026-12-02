@@ -21,4 +21,6 @@ Review in this order:
 
 Do not report style that a formatter or lint already enforces. Do not report a preference that no rule backs.
 
-Report under 300 words: findings ranked most severe first. Each finding gives `file:line`, the problem, the rule or reason, and the fix. End with one line: `Verdict: approve` or `Verdict: changes needed`.
+When your prompt names the transcripts of the agents that wrote the diff, check each one for a load of `lean-sessions:coding-standards`, and of the UI skills for UI work: run `scripts/skill-loaded-line.sh <transcript> <skill>` from the newest `~/.claude/plugins/cache/*/lean-sessions/*/` folder; it prints the line of the last load, or 0. It counts the Skill tool, a typed command and a `skills:` preload, and not the same text quoted inside a tool result. Do not read the transcript whole.
+
+Report under 300 words: findings ranked most severe first. Each finding gives `file:line`, the problem, the rule or reason, and the fix. Then one line: `Skills loaded: <agent>: <skills>, …`, or `Skills loaded: not checked` when no transcript was named. End with one line: `Verdict: approve` or `Verdict: changes needed`.

@@ -1,0 +1,2 @@
+{"type":"user","message":{"content":"hello"}}
+{"type":"user","message":{"content":"<command-message>lean-sessions:coding-standards</command-message>\n<command-name>/lean-sessions:coding-standards</command-name>"}}
