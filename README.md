@@ -34,6 +34,10 @@ Then start a new session and run `/lean-sessions:setup`. A plugin can't change y
 - `CLAUDE_HANDOVER_TOKENS` (in `env` in settings): the context size at which a session wraps up. The default is 250000.
 - A repo's own CLAUDE.md wins over these rules where they differ.
 
+## Measuring it
+
+Run `scripts/usage-report.sh 7` before and after installing. It reads your local transcripts and prints sessions, turns and tokens for main sessions and for subagents. It makes no model calls.
+
 ## Requirements
 
 `jq`, plus `gh` for closing issues.
