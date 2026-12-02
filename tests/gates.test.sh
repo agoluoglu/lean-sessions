@@ -46,6 +46,9 @@ expect "a typed slash command counts as loaded" allow "$out"
 out=$(run_skill_gate "$fixtures/preloaded-skill.jsonl" /repo/src/count.ts)
 expect "a skill preloaded by agent frontmatter counts as loaded" allow "$out"
 
+out=$(run_skill_gate "$fixtures/load-quoted-in-tool-result.jsonl" /repo/src/count.ts)
+expect "a load quoted inside a tool result does not count" deny "$out"
+
 out=$(run_skill_gate "$fixtures/skill-named-in-text.jsonl" /repo/src/count.ts)
 expect "a skill named only in prose does not count" deny "$out"
 
