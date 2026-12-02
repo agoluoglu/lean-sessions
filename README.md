@@ -23,7 +23,7 @@ A Claude Code plugin for shorter, cheaper sessions that don't lose detail.
 ## Install
 
 ```
-claude plugin marketplace add <this repo's GitHub path or a local path>
+claude plugin marketplace add agoluoglu/lean-sessions
 claude plugin install lean-sessions@lean-sessions
 ```
 
