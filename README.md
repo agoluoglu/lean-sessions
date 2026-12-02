@@ -6,6 +6,7 @@ A Claude Code plugin for shorter, cheaper sessions that don't lose detail.
 
 - **Handover instead of compaction.** Once you run setup, automatic compaction is off, both for long sessions and when a session sits idle. When a session's context passes a limit (250k tokens by default), it stops, wraps up and writes a 3 to 5 sentence handover for the next session.
 - **Wrap-up.** Before the handover, the session:
+  - lets a running subagent finish, since it has its own context, and starts nothing new;
   - stops the servers, containers, browsers and background tasks it started;
   - closes the issues its merged work resolved;
   - removes the worktrees whose work is merged.

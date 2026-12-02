@@ -21,7 +21,9 @@ Automatic compaction is off. Run the `lean-sessions:wrap-up` skill when any of t
 - the work is done;
 - the session is large and has reached a natural stop.
 
-The skill stops everything on the started list, closes finished issues, removes merged worktrees, then writes a 3 to 5 sentence handover. Do not keep working after a handover.
+When the handover hook fires, start nothing more, but do not stop a running implementer or other subagent partway: it has its own context, unaffected by the session's limit. Wait for its report, then wrap up. Stopping it leaves its work half-made and untested. Stop one only when the user asks or it is stuck.
+
+The skill waits for running subagents, stops everything else on the started list, closes finished issues, removes merged worktrees, then writes a 3 to 5 sentence handover. Do not keep working after a handover.
 
 When a pull request was merged after the last wrap-up, a hook holds the first stop and asks for the wrap-up. Run it, then stop.
 

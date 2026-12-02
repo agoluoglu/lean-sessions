@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Use when a session is finishing - its work is done, the handover hook fired, or it is about to write a handover. Stops every process the session started, closes the issues its merged work resolved, removes merged worktrees, then writes the handover.
+description: Use when a session is finishing - its work is done, the handover hook fired, or it is about to write a handover. Lets running subagents finish, stops every other process the session started, closes the issues its merged work resolved, removes merged worktrees, then writes the handover.
 ---
 
 # Wrap up a session
@@ -16,9 +16,11 @@ Read `<scratchpad>/started.md`. For each line, stop the item and check that it s
 | Dev server | `kill <pid>` | `lsof -i :<port>` prints nothing |
 | Container | `docker stop <id>` | `docker ps -q --filter id=<id>` prints nothing |
 | Playwright browser | `browser_close` | no browser left open by this session |
-| Background shell, Monitor, subagent | `TaskStop <id>` | it is no longer listed as running |
+| Background shell, Monitor | `TaskStop <id>` | it is no longer listed as running |
+| Subagent | wait for its report (below) | its report has arrived |
 | Wakeup, cron, loop | `CronDelete <id>`, or `ScheduleWakeup` with `stop: true` | `CronList` no longer lists it |
 
+- A subagent that is still working (an implementer, a reviewer, a research agent) is not stopped: it has its own context, so the session's limit does not apply to it. Wait for its report, then name its result in the handover: what it built, and that it is not yet reviewed if no reviewer ran. Stop a subagent only when the user asks or it is stuck.
 - Stop only what this session started. A process the list doesn't name may belong to another session or to the user; leave it, and mention it if it looks forgotten.
 - If there is no started list, look for what this session started from its own tool calls: background Bash, `npm run dev`, `docker run`, browser sessions.
 
