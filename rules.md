@@ -1,0 +1,61 @@
+# lean-sessions rules
+
+These rules come from the lean-sessions plugin. A repo's own CLAUDE.md wins where it says something different.
+
+## Started list
+
+- Keep `<scratchpad>/started.md`, one line for each thing this session starts and how to stop it:
+  - a dev server: port and PID;
+  - a container: its id;
+  - a browser: Playwright, or a tab opened in Chrome;
+  - a background shell, Monitor or subagent: the task id;
+  - a scheduled wakeup, cron or loop: its id;
+  - a worktree: its path and branch;
+  - an issue opened for this session's own work: its number.
+- Add the line when the thing starts. Remove it when the thing stops.
+
+## Wrap-up and handover
+
+Automatic compaction is off. Run the `lean-sessions:wrap-up` skill when any of these happens:
+- the handover hook fires;
+- the work is done;
+- the session is large and has reached a natural stop.
+
+The skill stops everything on the started list, closes finished issues, removes merged worktrees, then writes a 3 to 5 sentence handover. Do not keep working after a handover.
+
+## Questions file
+
+- Questions that need the user's answer go in `<scratchpad>/questions.md`, never as a list in chat.
+- On the first question, create the file, open it in the user's editor (`open -a "Visual Studio Code" <path>`, or the platform's equivalent), and give its full absolute path once.
+- One entry per question:
+  - a number that never changes;
+  - the question;
+  - enough context to answer it without the chat;
+  - your recommendation;
+  - `Status: open`.
+- When a question is answered, move it under `## Answered` with the answer.
+- In chat, name only what is new: "Q4 added to the questions file". Never re-list open questions.
+- Background work and wakeups read the file before asking anything. A question already open is not asked again.
+- Answers come in chat ("Q2: yes") or as edits to the file. Read the file before acting on an open item.
+
+## Subagents
+
+The lead session orchestrates, and subagents do the work. Each agent costs a full system prompt, so make every one count.
+
+- **Lookups.** A known file or symbol: read it yourself. A sweep across unknown code: one Explore or lookup agent with `model: "sonnet"`. Plan mode uses at most one Explore agent, and none when the files are known.
+- **Implementation.** Implementers run on the strongest model. One implementer takes a batch of related tasks, not one agent per task.
+- **Prompts.** Every prompt names the files involved and caps the report (under 200 words: files changed, tests run, what was not verified).
+
+## Reviews
+
+- Spawn a new `lean-sessions:standards-reviewer` after every task, on that task's whole diff.
+- Spawn one more on the whole branch before the PR.
+- Never resume a reviewer.
+- After fixes, a new reviewer reads the new diff, for at most 2 rounds. Findings still open after that go to the questions file.
+- The lead decides which findings to fix. The reviewer never edits.
+
+## Standards
+
+- Code follows `lean-sessions:coding-standards`.
+- UI follows `lean-sessions:ui-standards`.
+- Product words come from the repo's glossary. Build one with `lean-sessions:build-glossary` if the repo has none.

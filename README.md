@@ -1,0 +1,39 @@
+# lean-sessions
+
+A Claude Code plugin for shorter, cheaper sessions that don't lose detail.
+
+## What it does
+
+- **Handover instead of compaction.** Once you run setup, automatic compaction is off, both for long sessions and when a session sits idle. When a session's context passes a limit (250k tokens by default), it stops, wraps up and writes a 3 to 5 sentence handover for the next session.
+- **Wrap-up.** Before the handover, the session:
+  - stops the servers, containers, browsers and background tasks it started;
+  - closes the issues its merged work resolved;
+  - removes the worktrees whose work is merged.
+- **One questions file.** Questions go in a numbered file you can open and answer at any point. Chat only says what's new, so open questions stop being repeated.
+- **Cheaper subagents.**
+  - Read-only lookups run on Sonnet.
+  - Implementers take a batch of related tasks each.
+  - Every report is capped at a set length.
+- **A fresh reviewer per task.** `standards-reviewer` (Opus, medium effort) reviews each task's diff, then the whole branch before the PR. It checks the spec first, then quality, and does at most two rounds after fixes.
+- **Standards.**
+  - `coding-standards`: find the reference, name it, test first, decision records, a report.
+  - `ui-standards`: library parts first, one token file, look at each screen before calling it done.
+  - `build-glossary`: gives each product concept one word, so code and copy use the same word.
+
+## Install
+
+```
+claude plugin marketplace add <this repo's GitHub path or a local path>
+claude plugin install lean-sessions@lean-sessions
+```
+
+Then start a new session and run `/lean-sessions:setup`. A plugin can't change your settings by itself, so setup does it with your consent: it turns compaction off, sets the handover limit and the status line, and reviews which plugins cost the most tokens.
+
+## Settings
+
+- `CLAUDE_HANDOVER_TOKENS` (in `env` in settings): the context size at which a session wraps up. The default is 250000.
+- A repo's own CLAUDE.md wins over these rules where they differ.
+
+## Requirements
+
+`jq`, plus `gh` for closing issues.

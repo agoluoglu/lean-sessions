@@ -1,0 +1,14 @@
+{
+  "name": "lean-sessions",
+  "owner": {
+    "name": "Ashley Goluoglu"
+  },
+  "plugins": [
+    {
+      "name": "lean-sessions",
+      "source": "./",
+      "description": "Shorter, cheaper Claude Code sessions: handover instead of compaction, a questions file, cheaper subagents, fresh reviews, standards, and a wrap-up."
+    }
+  ],
+  "description": "Shorter, cheaper Claude Code sessions."
+}
