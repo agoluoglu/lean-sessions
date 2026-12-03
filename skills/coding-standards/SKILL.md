@@ -5,7 +5,7 @@ description: Use when writing, naming, structuring or reviewing code in any repo
 
 # Coding standards
 
-Lint, types and hooks enforce most rules. This skill covers what tools can't check: following an established reference, choosing names, recording decisions, and reporting honestly. Be strict about all four.
+Lint, types and hooks enforce most rules; where a repo lacks them, `lean-sessions:enforce` adds them. This skill covers what tools can't check: following an established reference, choosing names, recording decisions, and reporting honestly. Be strict about all four.
 
 **Precedence:** the repo's CLAUDE.md and its own skills win over this one. This skill fills the gaps.
 

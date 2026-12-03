@@ -1,7 +1,7 @@
 {
   "name": "lean-sessions",
-  "version": "0.2.0",
-  "description": "Shorter, cheaper Claude Code sessions: a handover instead of compaction, one questions file, cheaper subagents, a fresh reviewer per task, coding and UI standards, and a wrap-up that stops what a session started.",
+  "version": "0.3.0",
+  "description": "Shorter, cheaper Claude Code sessions: a handover instead of compaction, one questions file, cheaper subagents, a fresh reviewer per task, coding and UI standards with checks that enforce them, and a wrap-up that stops what a session started.",
   "author": { "name": "Ashley Goluoglu" },
   "license": "MIT",
   "keywords": ["usage", "handover", "subagents", "code-review", "standards", "worktrees"]

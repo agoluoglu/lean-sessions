@@ -63,4 +63,5 @@ The lead session orchestrates, and subagents do the work. Each agent costs a ful
 - Code follows `lean-sessions:coding-standards`.
 - UI follows `lean-sessions:ui-standards`.
 - Product words come from the repo's glossary. Build one with `lean-sessions:build-glossary` if the repo has none.
+- A rule held only in prose gets a check with `lean-sessions:enforce`: run it once per repo, and again for each rule added.
 - A hook refuses an edit to a code file until the agent making it has loaded `lean-sessions:coding-standards`, and to a UI file until it has also loaded the UI skills. Each subagent loads them itself: the lead's loads do not cover it. Tell every implementer to load them first.
