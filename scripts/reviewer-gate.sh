@@ -5,12 +5,21 @@
 command -v jq >/dev/null || exit 0
 input=$(cat)
 type=$(echo "$input" | jq -r '.tool_input.subagent_type // empty')
-request=$(echo "$input" | jq -r '[.tool_input.description, .tool_input.prompt] | map(. // "") | join("\n")')
+# A review is what the agent is asked to do, so only the description and the prompt's opening
+# (first line, first sentence) count: an implementer told to self-review, to fix a reviewer's
+# findings, or to look up where reviews live is not a review.
+openings=$(echo "$input" | jq -r '
+  .tool_input.description // "",
+  ((.tool_input.prompt // "") | split("\n")[0] | split(". ")[0])')
+is_review=0
+while IFS= read -r opening; do
+  echo "$opening" | grep -Eiq 'self[- ]review|^[[:space:]]*(fix|address|apply|resolve|respond)([^[:alnum:]_]|$)' && continue
+  echo "$opening" | grep -Eiq '^[[:space:]]*(please[[:space:]]+)?((code|spec|final|branch|quality|standards|pr|diff)[- ])?review(ing)?([^[:alnum:]_]|$)|(^|[^[:alnum:]_])you are (a|an|the)([^[:alnum:]_][^.]*)?[^[:alnum:]_]reviewer([^[:alnum:]_]|$)' && is_review=1
+done <<< "$openings"
+[ "$is_review" = 1 ] || exit 0
 
-echo "$request" | grep -Eiq '(^|[^[:alnum:]_])review(er|ers|s|ed|ing)?([^[:alnum:]_]|$)' || exit 0
-
-# Read-only lookup agents may "review the docs"; they cannot review a diff against the standards.
-allowed="lean-sessions:standards-reviewer,Explore,claude-code-guide,web-fetch,${LEAN_SESSIONS_REVIEWERS:-}"
+# Read-only agents may "review the docs" or a spec; they cannot review a diff against the standards.
+allowed="lean-sessions:standards-reviewer,Explore,Plan,claude-code-guide,web-fetch,${LEAN_SESSIONS_REVIEWERS:-}"
 IFS=',' read -ra allowed_types <<< "$allowed"
 for allowed_type in "${allowed_types[@]}"; do
   allowed_type=$(echo "$allowed_type" | tr -d '[:space:]')
