@@ -217,6 +217,11 @@ expect_finds() {
 expect_finds 'bash -c "echo y > src/b.ts"' src/b.ts
 expect_finds 'cp src/a.ts /tmp/a.ts' /tmp/a.ts
 expect_finds 'cp -t src a/count.ts' src/count.ts
+expect_finds 'cp fixtures/a.ts src' "$(printf 'src\nsrc/a.ts')"
+expect_finds 'cp a.ts b.ts' b.ts
+expect_finds '/bin/sh -c "echo > a.ts"' a.ts
+expect_finds "dash -c 'echo > a.ts'" a.ts
+expect_finds "/usr/bin/env bash -c 'echo > a.ts'" a.ts
 expect_finds "sed -ie -E 's/a/b/' src/count.ts" src/count.ts
 expect_finds 'FOO=1 sudo -u root bash -c "echo y > src/b.ts"' src/b.ts
 

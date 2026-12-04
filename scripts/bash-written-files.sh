@@ -7,7 +7,8 @@
 # cooperative agent; it is not a security boundary.
 # Known gaps, not reported: writes by awk, dd, `python -c`, eval, patch or git apply; a tee or
 # sed run through xargs; a file name with escaped spaces or a trailing `)` or `;`; a `..` that
-# climbs out of an exempt path; `cp -- …`; an `sh -c` run through ssh or docker exec.
+# climbs out of an exempt path; `cp -- …`; an `sh -c` run through ssh or docker exec; `$'…'`
+# quoting.
 perl -0777 -ne '
 # Drops what comes before the program: variable assignments, and env or sudo with their options
 # (sudo -u, -g and the like take a value).
@@ -15,7 +16,7 @@ sub skip_command_prefix {
   my ($words) = @_;
   while (@$words) {
     if ($words->[0] =~ /^\w+=/) { shift @$words; next }
-    if ($words->[0] eq "env") { shift @$words; shift @$words while @$words && $words->[0] =~ /^-/; next }
+    if ($words->[0] =~ m{(?:^|/)env$}) { shift @$words; shift @$words while @$words && $words->[0] =~ /^-/; next }
     last unless $words->[0] eq "sudo";
     shift @$words;
     while (@$words && $words->[0] =~ /^-/) {
@@ -45,7 +46,7 @@ sub find_writes {
     # A shell started with -c where a command starts runs its string as commands: search it.
     my @command_words = grep { length } split /\s+/, $segment;
     skip_command_prefix(\@command_words);
-    if (@command_words && $command_words[0] =~ /^(?:ba|z)?sh$/) {
+    if (@command_words && $command_words[0] =~ m{^(?:\S*/)?(?:ba|z|da|k)?sh$}) {
       for my $index (1 .. $#command_words - 1) {
         next unless $command_words[$index] =~ /^-[a-zA-Z]*c$/;
         push @files, find_writes($quoted[$1]) if $command_words[$index + 1] =~ /^\x01(\d+)\x01$/;
@@ -97,7 +98,11 @@ sub find_writes {
       if (!defined $directory) {
         next if @sources < 2;
         my $destination = pop @sources;
-        if ($destination !~ m{/$}) { push @files, $destination; next }
+        if ($destination !~ m{/$}) {
+          push @files, $destination;
+          # A destination with no extension may be a directory the files land in.
+          next if $destination =~ m{\.[^/]*$};
+        }
         $directory = $destination;
       }
       next unless defined $directory;
