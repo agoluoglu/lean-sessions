@@ -194,6 +194,10 @@ git diff > change.diff
 cat <<EOF | grep x
 bash -c "cat src/count.ts"
 cp src/count.ts /tmp/count.ts
+git commit -m "docs: bash -c 'echo > a.ts' is now caught"
+grep "run sh -c 'echo > x.ts'" src
+rg -n 'run with sh -c "echo > a.ts"' .
+echo "use bash -c 'cat > a.ts'" | wc
 COMMANDS
 
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat <<EOF > notes.md\nwrite > src/count.ts here\nEOF')")
@@ -205,7 +209,6 @@ expect "a here-string does not hide the lines after it" deny "$out"
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'echo $((1<<2))\necho y > src/count.ts')")
 expect "a shift does not hide the lines after it" deny "$out"
 
-out=$(printf '%s' "sed -ie -E 's/a/b/' src/count.ts" | "$here/../scripts/bash-written-files.sh")
 expect_finds() {
   local found
   found=$(printf '%s' "$1" | "$here/../scripts/bash-written-files.sh")
@@ -214,8 +217,8 @@ expect_finds() {
 expect_finds 'bash -c "echo y > src/b.ts"' src/b.ts
 expect_finds 'cp src/a.ts /tmp/a.ts' /tmp/a.ts
 expect_finds 'cp -t src a/count.ts' src/count.ts
-
-if [ "$out" = "src/count.ts" ]; then echo "ok   sed -ie is in place with suffix e, not a script option"; else echo "FAIL sed -ie is in place with suffix e: got '$out'"; failures=$((failures + 1)); fi
+expect_finds "sed -ie -E 's/a/b/' src/count.ts" src/count.ts
+expect_finds 'FOO=1 sudo -u root bash -c "echo y > src/b.ts"' src/b.ts
 
 out=$(agent_input "Review task 3" "Review the diff 1a2b..3c4d against the plan." | "$reviewer_gate")
 expect "a review dispatched with no subagent_type is denied" deny "$out"
@@ -262,6 +265,19 @@ expect "review words after the prompt's opening do not count" allow "$out"
 
 out=$(agent_input "Spec compliance" "Please review the diff 1a2b..3c4d against the plan." general-purpose | "$reviewer_gate")
 expect "a prompt that opens with a review request is denied" deny "$out"
+
+for description in "Final code review" "Task 3 review" "Spec compliance review for Task 3"; do
+  out=$(agent_input "$description" "Look at the diff 1a2b..3c4d." general-purpose | "$reviewer_gate")
+  expect "a review description is denied: $description" deny "$out"
+done
+
+for opening in "You are reviewing code changes for task 3." "Act as a code reviewer for task 3." "Please do a code review of the diff 1a2b..3c4d."; do
+  out=$(agent_input "Task 3" "$opening" general-purpose | "$reviewer_gate")
+  expect "a review prompt opening is denied: $opening" deny "$out"
+done
+
+out=$(agent_input "Lint fixes" "Review and fix the lint errors in src." general-purpose | "$reviewer_gate")
+expect "review and fix is fixing, not a review" allow "$out"
 
 out=$(agent_input "Review task 3" "Review it." | LEAN_SESSIONS_GATES=off "$reviewer_gate")
 expect "LEAN_SESSIONS_GATES=off turns the reviewer gate off" allow "$out"

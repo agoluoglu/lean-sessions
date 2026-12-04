@@ -7,8 +7,24 @@
 # cooperative agent; it is not a security boundary.
 # Known gaps, not reported: writes by awk, dd, `python -c`, eval, patch or git apply; a tee or
 # sed run through xargs; a file name with escaped spaces or a trailing `)` or `;`; a `..` that
-# climbs out of an exempt path.
+# climbs out of an exempt path; `cp -- …`; an `sh -c` run through ssh or docker exec.
 perl -0777 -ne '
+# Drops what comes before the program: variable assignments, and env or sudo with their options
+# (sudo -u, -g and the like take a value).
+sub skip_command_prefix {
+  my ($words) = @_;
+  while (@$words) {
+    if ($words->[0] =~ /^\w+=/) { shift @$words; next }
+    if ($words->[0] eq "env") { shift @$words; shift @$words while @$words && $words->[0] =~ /^-/; next }
+    last unless $words->[0] eq "sudo";
+    shift @$words;
+    while (@$words && $words->[0] =~ /^-/) {
+      my $option = shift @$words;
+      shift @$words if $option =~ /^-[ugCDhprtUT]$/;
+    }
+  }
+}
+
 sub find_writes {
   my ($command) = @_;
   my @files;
@@ -16,38 +32,37 @@ sub find_writes {
   # line. A here-string (`<<<`) has no body, and a `<<` with no closing line (a shift) is no heredoc.
   $command =~ s/((?<!<)<<(?!<)-?[ \t]*([\x27"]?)(\w+)\2[^\n]*)\n.*?\n[ \t]*\3[ \t]*(?=\n|$)/$1/gs;
 
-  # A shell started with -c runs its string as commands: search that string, then drop it.
-  $command =~ s{((?:^|(?<=[\s;&|(]))(?:ba|z)?sh(?:\s+-[a-zA-Z]+)*?\s+-[a-zA-Z]*c\s+)(?:\x27([^\x27]*)\x27|"((?:[^"\\]|\\.)*)")}{
-    my ($prefix, $single_quoted, $double_quoted) = ($1, $2, $3);
-    push @files, find_writes($single_quoted // $double_quoted =~ s/\\(["\\\$`])/$1/gr);
-    $prefix;
-  }gme;
-
-  # Quoted text cannot hold an operator, so flatten it: its separators become "_" and its quotes
-  # go. A path in quotes keeps its extension, and a `>` inside a grep pattern stops looking like one.
+  # Consume quoted text left to right in one pass: each quoted string becomes a placeholder, so
+  # nothing inside quotes is read as a command or an operator.
+  my @quoted;
   $command =~ s{\x27([^\x27]*)\x27|"((?:[^"\\]|\\.)*)"}{
-    my $text = defined $1 ? $1 : $2;
-    $text =~ s/[\s<>|;&()]/_/g;
-    $text;
+    push @quoted, defined $1 ? $1 : $2 =~ s/\\(["\\\$`])/$1/gr;
+    "\x01$#quoted\x01";
   }ge;
 
   # Split into simple commands; the pipe in a `>|` redirect is not a separator.
   for my $segment (split /\|\||&&|[;\n]|(?<!>)\|/, $command) {
+    # A shell started with -c where a command starts runs its string as commands: search it.
+    my @command_words = grep { length } split /\s+/, $segment;
+    skip_command_prefix(\@command_words);
+    if (@command_words && $command_words[0] =~ /^(?:ba|z)?sh$/) {
+      for my $index (1 .. $#command_words - 1) {
+        next unless $command_words[$index] =~ /^-[a-zA-Z]*c$/;
+        push @files, find_writes($quoted[$1]) if $command_words[$index + 1] =~ /^\x01(\d+)\x01$/;
+        last;
+      }
+    }
+
+    # Elsewhere quoted text is flattened: its separators become "_" and its quotes go, so a path in
+    # quotes keeps its extension and a `>` inside a grep pattern stops looking like a redirect.
+    $segment =~ s{\x01(\d+)\x01}{$quoted[$1] =~ s/[\s<>|;&()]/_/gr}ge;
+
     # Redirects: `2>&1`, `>&2` and `>(...)` target no file.
     while ($segment =~ /(?:\d|&)?>>?\|?[ \t]*([^\s&(][^\s]*)/g) { push @files, $1 }
     $segment =~ s/(?:\d|&)?(?:>>?\|?|<)[ \t]*\S*//g;
 
     my @words = grep { length } split /\s+/, $segment;
-    # Skip variable assignments, and sudo with its options (-u, -g and the like take a value).
-    while (@words) {
-      if ($words[0] =~ /^\w+=/) { shift @words; next }
-      last unless $words[0] eq "sudo";
-      shift @words;
-      while (@words && $words[0] =~ /^-/) {
-        my $option = shift @words;
-        shift @words if $option =~ /^-[ugCDhprtUT]$/;
-      }
-    }
+    skip_command_prefix(\@words);
     next unless @words;
     my $program = shift @words;
 
