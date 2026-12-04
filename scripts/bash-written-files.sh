@@ -1,15 +1,27 @@
 #!/bin/bash
 # Reads a shell command on stdin and prints, one per line, each file it writes: the target of a
-# `>`, `>>` or `>|` redirect (heredocs included), the files given to `tee`, and the files edited in
-# place by `sed -i` or `perl -i`. Pattern matching, not a shell parser: it errs towards finding
-# no write, so a read-only command is never reported.
-# Known gaps, not reported: writes by cp, mv, install, awk, dd, `python -c`, and a tee or sed run
-# through xargs.
+# `>`, `>>` or `>|` redirect (heredocs included), the files given to `tee`, the files edited in
+# place by `sed -i` or `perl -i`, and the destination of `cp`, `mv` or `install`; inside a
+# `bash -c`, `sh -c` or `zsh -c` string too. Pattern matching, not a shell parser: it errs
+# towards finding no write, so a read-only command is never reported. The gate it feeds nudges a
+# cooperative agent; it is not a security boundary.
+# Known gaps, not reported: writes by awk, dd, `python -c`, eval, patch or git apply; a tee or
+# sed run through xargs; a file name with escaped spaces or a trailing `)` or `;`; a `..` that
+# climbs out of an exempt path.
 perl -0777 -ne '
-  my $command = $_;
+sub find_writes {
+  my ($command) = @_;
+  my @files;
   # A heredoc body is data, not commands: keep its opening line, drop the body up to its closing
   # line. A here-string (`<<<`) has no body, and a `<<` with no closing line (a shift) is no heredoc.
   $command =~ s/((?<!<)<<(?!<)-?[ \t]*([\x27"]?)(\w+)\2[^\n]*)\n.*?\n[ \t]*\3[ \t]*(?=\n|$)/$1/gs;
+
+  # A shell started with -c runs its string as commands: search that string, then drop it.
+  $command =~ s{((?:^|(?<=[\s;&|(]))(?:ba|z)?sh(?:\s+-[a-zA-Z]+)*?\s+-[a-zA-Z]*c\s+)(?:\x27([^\x27]*)\x27|"((?:[^"\\]|\\.)*)")}{
+    my ($prefix, $single_quoted, $double_quoted) = ($1, $2, $3);
+    push @files, find_writes($single_quoted // $double_quoted =~ s/\\(["\\\$`])/$1/gr);
+    $prefix;
+  }gme;
 
   # Quoted text cannot hold an operator, so flatten it: its separators become "_" and its quotes
   # go. A path in quotes keeps its extension, and a `>` inside a grep pattern stops looking like one.
@@ -19,7 +31,6 @@ perl -0777 -ne '
     $text;
   }ge;
 
-  my @files;
   # Split into simple commands; the pipe in a `>|` redirect is not a separator.
   for my $segment (split /\|\||&&|[;\n]|(?<!>)\|/, $command) {
     # Redirects: `2>&1`, `>&2` and `>(...)` target no file.
@@ -56,7 +67,30 @@ perl -0777 -ne '
       }
       shift @operands unless $has_script_option;
       push @files, @operands;
+    } elsif ($program =~ /^(?:cp|mv|install)$/) {
+      # The destination is the last operand, or the directory after -t; a file copied into a
+      # directory keeps its name there.
+      my ($directory, @sources);
+      for (my $index = 0; $index < @words; $index++) {
+        my $word = $words[$index];
+        if ($word eq "-t") { $directory = $words[++$index]; next }
+        if ($word =~ /^--target-directory=(.+)/) { $directory = $1; next }
+        if ($program eq "install" && $word =~ /^-[mogS]$/) { $index++; next }
+        next if $word =~ /^-/;
+        push @sources, $word;
+      }
+      if (!defined $directory) {
+        next if @sources < 2;
+        my $destination = pop @sources;
+        if ($destination !~ m{/$}) { push @files, $destination; next }
+        $directory = $destination;
+      }
+      next unless defined $directory;
+      $directory =~ s{/+$}{};
+      push @files, map { "$directory/" . (s{.*/}{}r) } @sources;
     }
   }
-  print "$_\n" for @files;
+  return @files;
+}
+print "$_\n" for find_writes($_);
 '

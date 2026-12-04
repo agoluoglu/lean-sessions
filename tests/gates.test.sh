@@ -151,6 +151,15 @@ perl -pi -e 's/a/b/' src/count.py
 cat > src/count.ts <<'EOF'
 cat <<EOF > src/count.ts
 echo x | sudo -u root tee src/count.ts
+bash -c "echo y > src/count.ts"
+env FOO=1 sh -c 'echo y > src/count.ts'
+zsh -lc "cd /repo && echo y >> src/count.ts"
+cp src/a.txt src/count.ts
+mv old.txt src/count.ts
+install -m 644 build.txt src/count.ts
+cp -t src a/count.ts
+mv -t src/ x/count.ts
+cp a/count.ts src/
 COMMANDS
 
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat > src/count.ts <<EOF\nconst a = 1;\nEOF')")
@@ -183,6 +192,8 @@ sed -n 's/a/b/p' src/count.ts
 perl -ne 'print if /x/' src/count.ts
 git diff > change.diff
 cat <<EOF | grep x
+bash -c "cat src/count.ts"
+cp src/count.ts /tmp/count.ts
 COMMANDS
 
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat <<EOF > notes.md\nwrite > src/count.ts here\nEOF')")
@@ -195,6 +206,15 @@ out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'echo $((1<<2))\necho y
 expect "a shift does not hide the lines after it" deny "$out"
 
 out=$(printf '%s' "sed -ie -E 's/a/b/' src/count.ts" | "$here/../scripts/bash-written-files.sh")
+expect_finds() {
+  local found
+  found=$(printf '%s' "$1" | "$here/../scripts/bash-written-files.sh")
+  if [ "$found" = "$2" ]; then echo "ok   $1 writes $2"; else echo "FAIL $1: wanted '$2', got '$found'"; failures=$((failures + 1)); fi
+}
+expect_finds 'bash -c "echo y > src/b.ts"' src/b.ts
+expect_finds 'cp src/a.ts /tmp/a.ts' /tmp/a.ts
+expect_finds 'cp -t src a/count.ts' src/count.ts
+
 if [ "$out" = "src/count.ts" ]; then echo "ok   sed -ie is in place with suffix e, not a script option"; else echo "FAIL sed -ie is in place with suffix e: got '$out'"; failures=$((failures + 1)); fi
 
 out=$(agent_input "Review task 3" "Review the diff 1a2b..3c4d against the plan." | "$reviewer_gate")
