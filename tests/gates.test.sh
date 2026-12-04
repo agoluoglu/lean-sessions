@@ -195,7 +195,7 @@ expect_reason "reviewer denial asks for the diff" "diff" "$out"
 out=$(agent_input "Spec compliance check" "You are a code reviewer. Check the diff." general-purpose | "$reviewer_gate")
 expect "a review asked for in the prompt of a general-purpose agent is denied" deny "$out"
 
-out=$(agent_input "Code-review task 2" "Check it" feature-dev:code-reviewer | "$reviewer_gate")
+out=$(agent_input "Code-review task 2" "Check it" other-plugin:code-reviewer | "$reviewer_gate")
 expect "another plugin's reviewer type is denied" deny "$out"
 
 out=$(agent_input "Review task 3" "Review the diff." lean-sessions:standards-reviewer | "$reviewer_gate")
