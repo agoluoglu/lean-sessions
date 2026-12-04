@@ -2,6 +2,8 @@
 
 These rules come from the lean-sessions plugin. A repo's own CLAUDE.md wins where it says something different.
 
+These rules override workflow skills from other plugins. When any skill writes a plan or dispatches subagents, reviews go to `lean-sessions:standards-reviewer`, and every implementer prompt starts by telling the implementer to load the standards skills.
+
 ## Started list
 
 - Keep `<scratchpad>/started.md`, one line for each thing this session starts and how to stop it:
@@ -49,10 +51,12 @@ The lead session orchestrates, and subagents do the work. Each agent costs a ful
 - **Lookups.** A known file or symbol: read it yourself. A sweep across unknown code: one Explore or lookup agent with `model: "sonnet"`. Plan mode uses at most one Explore agent, and none when the files are known.
 - **Implementation.** Implementers run on the strongest model. One implementer takes a batch of related tasks, not one agent per task.
 - **Prompts.** Every prompt names the files involved and caps the report (under 200 words: files changed, tests run, what was not verified).
+- **Other workflows.** A skill from another plugin that dispatches implementers or reviewers follows these rules too. Its implementer prompts start with the instruction to load `lean-sessions:coding-standards` (and the UI skills for UI work). Its reviews go to `lean-sessions:standards-reviewer`, whatever agent type its template names. A hook refuses a review sent to another agent type.
 
 ## Reviews
 
-- Spawn a new `lean-sessions:standards-reviewer` after every task, on that task's whole diff.
+- Spawn a new `lean-sessions:standards-reviewer` after every task, on that task's whole diff. Its prompt holds the task's spec or the branch's plan, and the diff range or a diff file.
+- Every review goes to `lean-sessions:standards-reviewer`, including reviews that another plugin's workflow asks for. A plan names this agent wherever it calls for a review.
 - Spawn one more on the whole branch before the PR.
 - Never resume a reviewer.
 - After fixes, a new reviewer reads the new diff, for at most 2 rounds. Findings still open after that go to the questions file.
@@ -64,4 +68,4 @@ The lead session orchestrates, and subagents do the work. Each agent costs a ful
 - UI follows `lean-sessions:ui-standards`.
 - Product words come from the repo's glossary. Build one with `lean-sessions:build-glossary` if the repo has none.
 - A rule held only in prose gets a check with `lean-sessions:enforce`: run it once per repo, and again for each rule added.
-- A hook refuses an edit to a code file until the agent making it has loaded `lean-sessions:coding-standards`, and to a UI file until it has also loaded the UI skills. Each subagent loads them itself: the lead's loads do not cover it. Tell every implementer to load them first.
+- A hook refuses a write to a code file (by Edit, Write, NotebookEdit, or a Bash redirect, `tee`, `sed -i` or `perl -i`) until the agent making it has loaded `lean-sessions:coding-standards`, and to a UI file until it has also loaded the UI skills. Each subagent loads them itself: the lead's loads do not cover it. A hook reminds every new subagent of this; still tell every implementer to load them first.

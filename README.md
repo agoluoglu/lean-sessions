@@ -1,7 +1,7 @@
 # lean-sessions
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)](https://docs.claude.com/en/docs/claude-code/plugins)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](.claude-plugin/plugin.json)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue)](.claude-plugin/plugin.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Needs jq](https://img.shields.io/badge/needs-jq-lightgrey)](https://jqlang.org)
 
@@ -23,7 +23,7 @@ Long sessions cost more than they look like they do. Every turn re-sends the who
 
 lean-sessions keeps sessions short and lets them hand over cleanly:
 
-1. **A session works.** Lookups go to cheap Sonnet subagents. Implementers take batches of tasks. A fresh reviewer checks each task's diff against the repo's rules.
+1. **A session works.** Lookups go to cheap Sonnet subagents. Implementers take batches of tasks. A fresh reviewer checks each task's diff against the repo's rules, also when another plugin's workflow asks for the review.
 2. **Questions wait in one file.** The session writes them to a numbered file you answer when you like, and chat only says what's new.
 3. **At the limit, it wraps up.** On the first message after the context passes 250k tokens, the session stops starting new work, lets running subagents finish, stops what it started, and writes a 3 to 5 sentence handover.
 4. **The next session starts small.** It begins from the handover and the repo's documents, not from a compacted summary.
@@ -71,7 +71,9 @@ These numbers will be updated after a full week.
 | `build-glossary` | skill | Gives each product concept one word, so code and copy use the same word |
 | `enforce` | skill | Lists every written rule, finds what already holds it, and adds a type, lint rule, test, hook or CI step for the rest, each proven by a case that fails |
 | `standards-reviewer` | agent | Opus at medium effort. Reviews each task's diff, then the branch before the PR. Checks the spec first, then quality, and does at most two rounds |
-| skill gate | hook | Refuses an edit to a code file until the agent making it has loaded `coding-standards`. A UI file (`.tsx`, `.jsx`, `.css`, `.scss`, `.vue`, `.svelte`, `.html`) also needs the UI skills |
+| skill gate | hook | Refuses a write to a code file until the agent making it has loaded `coding-standards`. It covers Edit, Write, NotebookEdit and Bash writes (`>`, `>>`, `tee`, `sed -i`, `perl -i`, heredocs into a file, the destination of `cp`, `mv` and `install`, also inside `bash -c`). It does not see writes by `awk`, `dd`, `python -c`, `eval`, `patch` or `git apply`, a `tee` or `sed` run through `xargs`, a file name with escaped spaces or a trailing `)` or `;`, a `..` that climbs out of an exempt path, `cp -- …`, an `sh -c` run through `ssh` or `docker exec`, or `$'…'` quoting. The gates nudge a cooperative agent; they are not a security boundary. A UI file (`.tsx`, `.jsx`, `.css`, `.scss`, `.vue`, `.svelte`, `.html`) also needs the UI skills |
+| reviewer gate | hook | Refuses a code review dispatched to any subagent type but `standards-reviewer`, whichever skill or plugin sends it. A review is what the description or the prompt's opening asks for; self-reviews and fixing findings are not reviews. Read-only agents (Explore, Plan, claude-code-guide, web-fetch) may still review docs or a spec |
+| subagent standards | hook | Tells every new subagent, except `standards-reviewer`, to load the standards skills before it writes code |
 | wrap-up gate | hook | When a session that merged a PR goes to stop before `wrap-up` ran, holds the stop once and asks for it |
 | handover check | hook | On your next message after the context passes the limit, tells the session to wrap up and stop |
 | status line | script | Shows the context size against the limit |
@@ -105,7 +107,8 @@ A plugin can't change your settings by itself, so setup does it with your consen
 
 - `CLAUDE_HANDOVER_TOKENS` (in `env` in settings): the context size at which a session wraps up. The default is 250000.
 - `LEAN_SESSIONS_UI_SKILLS`: a comma-separated list of the skills a UI edit needs, replacing the default `lean-sessions:ui-standards`. Set it in a repo's `.claude/settings.json` when the repo has its own design-system skill, for example `"lean-sessions:ui-standards,my-design-system"`.
-- `LEAN_SESSIONS_GATES=off`: turns both gates off.
+- `LEAN_SESSIONS_REVIEWERS`: a comma-separated list of extra subagent types the reviewer gate lets review code, for example `"my-plugin:security-reviewer"`.
+- `LEAN_SESSIONS_GATES=off`: turns the skill, reviewer and wrap-up gates off. The subagent reminder still runs.
 - A repo's own CLAUDE.md wins over these rules where they differ.
 
 ## Measuring it
