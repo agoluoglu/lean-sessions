@@ -11,10 +11,19 @@ type=$(echo "$input" | jq -r '.tool_input.subagent_type // empty')
 openings=$(echo "$input" | jq -r '
   .tool_input.description // "",
   ((.tool_input.prompt // "") | split("\n")[0] | split(". ")[0])')
+boundary='[^[:alnum:]_]'
+# Fixing is not reviewing: self-reviews, fixing or addressing findings, "review and fix".
+fixing="self[- ]review|^[[:space:]]*(fix|address|apply|resolve|respond)($boundary|\$)|(^|$boundary)review and fix($boundary|\$)"
+# "Review the diff", "Please do a code review", "Code-review task 2".
+review_verb="^[[:space:]]*(please[[:space:]]+)?(do[[:space:]]+(a|an|the)[[:space:]]+)?((code|spec|final|branch|quality|standards|pr|diff)[- ])?review(ing)?($boundary|\$)"
+# "Final code review", "Task 3 review", "Spec compliance review for Task 3", "a code review of".
+review_noun="(^|$boundary)review([[:space:]]+(of|for)($boundary|\$)|[[:space:]]*\$)"
+# "You are a code reviewer", "You are reviewing", "Act as a code reviewer".
+reviewer_role="(^|$boundary)(you are|act as)($boundary[^.]*)?$boundary(reviewer|reviewing)($boundary|\$)"
 is_review=0
 while IFS= read -r opening; do
-  echo "$opening" | grep -Eiq 'self[- ]review|^[[:space:]]*(fix|address|apply|resolve|respond)([^[:alnum:]_]|$)' && continue
-  echo "$opening" | grep -Eiq '^[[:space:]]*(please[[:space:]]+)?((code|spec|final|branch|quality|standards|pr|diff)[- ])?review(ing)?([^[:alnum:]_]|$)|(^|[^[:alnum:]_])you are (a|an|the)([^[:alnum:]_][^.]*)?[^[:alnum:]_]reviewer([^[:alnum:]_]|$)' && is_review=1
+  echo "$opening" | grep -Eiq "$fixing" && continue
+  echo "$opening" | grep -Eiq "$review_verb|$review_noun|$reviewer_role" && is_review=1
 done <<< "$openings"
 [ "$is_review" = 1 ] || exit 0
 
