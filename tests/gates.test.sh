@@ -150,6 +150,7 @@ sed -i.bak -e 's/a/b/' src/count.ts
 perl -pi -e 's/a/b/' src/count.py
 cat > src/count.ts <<'EOF'
 cat <<EOF > src/count.ts
+echo x | sudo -u root tee src/count.ts
 COMMANDS
 
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat > src/count.ts <<EOF\nconst a = 1;\nEOF')")
@@ -187,6 +188,15 @@ COMMANDS
 out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat <<EOF > notes.md\nwrite > src/count.ts here\nEOF')")
 expect "a heredoc body that mentions a redirect is not a write" allow "$out"
 
+out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'cat <<< "x" > a.txt\necho y > src/count.ts')")
+expect "a here-string does not hide the lines after it" deny "$out"
+
+out=$(run_bash_gate "$fixtures/no-skill.jsonl" "$(printf 'echo $((1<<2))\necho y > src/count.ts')")
+expect "a shift does not hide the lines after it" deny "$out"
+
+out=$(printf '%s' "sed -ie -E 's/a/b/' src/count.ts" | "$here/../scripts/bash-written-files.sh")
+if [ "$out" = "src/count.ts" ]; then echo "ok   sed -ie is in place with suffix e, not a script option"; else echo "FAIL sed -ie is in place with suffix e: got '$out'"; failures=$((failures + 1)); fi
+
 out=$(agent_input "Review task 3" "Review the diff 1a2b..3c4d against the plan." | "$reviewer_gate")
 expect "a review dispatched with no subagent_type is denied" deny "$out"
 expect_reason "reviewer denial names the standards reviewer" "lean-sessions:standards-reviewer" "$out"
@@ -204,13 +214,34 @@ expect "a review by the standards reviewer is allowed" allow "$out"
 out=$(agent_input "Review auth" "Review it." repo:other | LEAN_SESSIONS_REVIEWERS="repo:security-reviewer, repo:other" "$reviewer_gate")
 expect "a type listed in LEAN_SESSIONS_REVIEWERS is allowed" allow "$out"
 
-for type in Explore claude-code-guide web-fetch; do
+for type in Explore claude-code-guide web-fetch Plan; do
   out=$(agent_input "Review the docs" "Review the hooks docs and report." "$type" | "$reviewer_gate")
   expect "read-only lookup type $type may review docs" allow "$out"
 done
 
 out=$(agent_input "Implement task 3" "Build the preview page and its tests." general-purpose | "$reviewer_gate")
 expect "a dispatch that is not a review is allowed" allow "$out"
+
+out=$(agent_input "Implement task 3" "Implement task 3, then do a self-review of your work before you report." general-purpose | "$reviewer_gate")
+expect "an implementer asked to self-review is allowed" allow "$out"
+
+out=$(agent_input "Self-review task 3" "Look over your own diff." general-purpose | "$reviewer_gate")
+expect "a self-review description is allowed" allow "$out"
+
+out=$(agent_input "Fix the findings the reviewer raised" "Fix the findings the reviewer raised in src/count.ts." general-purpose | "$reviewer_gate")
+expect "fixing a reviewer's findings is allowed" allow "$out"
+
+out=$(agent_input "Address review findings" "Address the review findings below." general-purpose | "$reviewer_gate")
+expect "addressing review findings is allowed" allow "$out"
+
+out=$(agent_input "Find where reviews are stored" "Find where reviews are stored in this repo." general-purpose | "$reviewer_gate")
+expect "a lookup that mentions reviews is allowed" allow "$out"
+
+out=$(agent_input "Check task 3" "$(printf 'Implement nothing.\nLater a reviewer will read this.')" general-purpose | "$reviewer_gate")
+expect "review words after the prompt's opening do not count" allow "$out"
+
+out=$(agent_input "Spec compliance" "Please review the diff 1a2b..3c4d against the plan." general-purpose | "$reviewer_gate")
+expect "a prompt that opens with a review request is denied" deny "$out"
 
 out=$(agent_input "Review task 3" "Review it." | LEAN_SESSIONS_GATES=off "$reviewer_gate")
 expect "LEAN_SESSIONS_GATES=off turns the reviewer gate off" allow "$out"
