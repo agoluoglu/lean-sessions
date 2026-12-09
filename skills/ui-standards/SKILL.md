@@ -33,6 +33,15 @@ A new library needs a decision record.
 - No hard-coded values: bracketed state variants are fine (`data-[state=open]:`, `[&>svg]:`); bracketed values are not (`p-[13px]`).
 - Theme a vendor's components through those same variables, for example Clerk's `shadcn` theme. Never put values in a vendor's appearance settings.
 
+### Features compose, parts style
+
+Spacing, type, borders, dividers and font weight belong to components, never to the screens that use them. Otherwise two lists of the same kind end up with different gaps, dividers and type, because each screen chose its own.
+
+- A feature or screen file passes content and props, and nothing visual. It does not write `gap-*`, `p-*`/`m-*`, `space-*`, text size or type classes, `font-*` weights, `border-*` or `divide-*`.
+- A repeated shape gets a part with slots, written once. A list row, for example, is `ListRow` with lead, title, meta and trail slots. When no part fits, add one, or add a variant to an existing part. Never style the feature in place.
+- Layout across a page (columns, a stack of sections) comes from frame and section parts too.
+- Enforce it with a ratchet. A lint counts these classes in each feature file, the counts on the day it lands are committed as a ceiling, and a count may only go down. New code adds none, and each file a change touches comes down. Add the lint with `enforce`.
+
 ## 4. Words on screen
 
 - On-screen words come from the repo's glossary. Copy states facts; it does not describe the screen.
